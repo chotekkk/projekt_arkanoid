@@ -16,5 +16,6 @@ public:
     void draw(sf::RenderTarget& target) const;
 
     bool isDestroyed() const { return m_jestZniszczony; }
+    int getHP() const { return m_punktyZycia; }
     sf::FloatRect getBounds() const { return this->getGlobalBounds(); }
 };

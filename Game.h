@@ -23,5 +23,9 @@ public:
     void reset();
     void update(sf::Time dt);
     void render(sf::RenderTarget& target);
+
     bool isGameOver() const { return m_gameOver; }
+    const Paletka& getPaletka() const { return m_paletka; }
+    const Pilka& getPilka() const { return m_pilka; }
+    const std::vector<Stone>& getBloki() const { return m_bloki; }
 };
