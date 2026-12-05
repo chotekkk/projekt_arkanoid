@@ -1,66 +1,34 @@
-#include "Pilka.h"
-#include <iostream>
-#include <cmath>
+#include "Paletka.h"
 
-Pilka::Pilka(float startX, float startY, float startVx, float startVy, float r)
-    : x(startX), y(startY), vx(startVx), vy(startVy), radius(r)
+Paletka::Paletka(float startX, float startY, float szer, float wys, float pred)
+    : x(startX), y(startY), szerokosc(szer), wysokosc(wys), predkosc(pred)
 {
-    shape.setRadius(radius);
-    shape.setOrigin({radius, radius});
+    shape.setSize({szerokosc, wysokosc});
+    shape.setOrigin({szerokosc / 2.f, wysokosc / 2.f});
     shape.setPosition({x, y});
-    shape.setFillColor(sf::Color::White);
+    shape.setFillColor(sf::Color::Cyan);
 }
 
-void Pilka::move() {
-    x += vx;
-    y += vy;
+void Paletka::moveLeft() {
+    x -= predkosc;
     shape.setPosition({x, y});
 }
 
-// kolizje (sciany) i wypisywanie
-void Pilka::bounceX() {
-    vx = -vx;
-    std::cout << "HIT XWALL" << std::endl;
+void Paletka::moveRight() {
+    x += predkosc;
+    shape.setPosition({x, y});
 }
 
-void Pilka::bounceY() {
-    vy = -vy;
-    std::cout << "HIT YWALL" << std::endl;
+void Paletka::clampToBounds(float width) {
+    if (x - szerokosc / 2.f < 0.f) {
+        x = szerokosc / 2.f;
+    }
+    if (x + szerokosc / 2.f > width) {
+        x = width - szerokosc / 2.f;
+    }
+    shape.setPosition({x, y});
 }
 
-void Pilka::collideWalls(float width, float height) {
-    if (x - radius <= 0.f) {
-        x = radius;
-        bounceX();
-    }
-    else if (x + radius >= width) {
-        x = width - radius;
-        bounceX();
-    }
-
-    if (y - radius <= 0.f) {
-        y = radius;
-        bounceY();
-    }
-}
-
-bool Pilka::collidePaddle(const Paletka& p) {
-    float palX = p.getX();
-    float palY = p.getY();
-    float palW = p.getSzerokosc();
-    float palH = p.getWysokosc();
-
-    if (x >= palX - palW / 2.f && x <= palX + palW / 2.f) {
-        if ((y + radius) >= (palY - palH / 2.f) && (y - radius) < (palY - palH / 2.f)) {
-            vy = -std::abs(vy);
-            y = (palY - palH / 2.f) - radius;
-            shape.setPosition({x, y});
-            return true;
-        }
-    }
-    return false;
-}
-
-void Pilka::draw(sf::RenderTarget& target) const {
+void Paletka::draw(sf::RenderTarget& target) const {
     target.draw(shape);
 }

@@ -1,60 +1,65 @@
+#include "Pilka.h"
 #include <iostream>
+#include <cmath>
 
-class Pilka{
-    private:
-        int x,y,vx,vy,r;
-    public:
-        Pilka(int sx, int sy, int svx, int svy, int sr){
-            x=sx;
-            y=sy;
-            vx=svx;
-            vy=svy;
-            r=sr;
-        }
-        void przesun();
-        void odbijX();
-        void odbijY();
-        bool kolizjaSciana();
-
-        int getX(){return x;}
-        int getY(){return y;}
-        int getVX(){return vx;}
-        int getVY(){return vy;}
-        int getR(){return r;}
-};
-void Pilka::przesun(){
-    x+=vx;
-    y+=vy;
-}
-void Pilka::odbijX(){
-    vx=-vx;
-}
-void Pilka::odbijY(){
-    vy=-vy;
-}
-bool Pilka::kolizjaSciana(){
-    bool k=false;
-    if(getX()-getR()<0 || getX()+getR()>640){
-            odbijX();
-            std::cout<<"HIT X\n";
-            k=true;
-        }
-        if(getY()-getR()<0 || getY()+getR()>480){
-            odbijY();
-            std::cout<<"HIT Y\n";
-            k=true;
-        }
-    return k;
+Pilka::Pilka(float startX, float startY, float startVx, float startVy, float r)
+    : x(startX), y(startY), vx(startVx), vy(startVy), radius(r)
+{
+    shape.setRadius(radius);
+    shape.setOrigin(sf::Vector2f(radius, radius));
+    shape.setPosition(sf::Vector2f(x, y));
+    shape.setFillColor(sf::Color::White);
 }
 
-int main(){
-    Pilka p1(100,100, -10,10, 20);
+void Pilka::move() {
+    x += vx;
+    y += vy;
+    shape.setPosition(sf::Vector2f(x, y));
+}
 
+void Pilka::bounceX() {
+    vx = -vx;
+    std::cout << "HIT XWALL\n";
+}
 
-    for (int i=0; i<100; i++){
-        p1.przesun();
-        std::cout<<"x= "<< p1.getX()<<" y= " <<p1.getY()<<std::endl;
-        p1.kolizjaSciana();
+void Pilka::bounceY() {
+    vy = -vy;
+    std::cout << "HIT YWALL\n";
+}
+
+void Pilka::collideWalls(float width, float height) {
+    if (x - radius <= 0.f) {
+        x = radius;
+        bounceX();
     }
-return 0;
+    else if (x + radius >= width) {
+        x = width - radius;
+        bounceX();
+    }
+
+    if (y - radius <= 0.f) {
+        y = radius;
+        bounceY();
+    }
+}
+
+bool Pilka::collidePaddle(const Paletka& p) {
+    float palX = p.getX();
+    float palY = p.getY();
+    float palW = p.getSzerokosc();
+    float palH = p.getWysokosc();
+
+    if (x >= palX - palW / 2.f && x <= palX + palW / 2.f) {
+        if ((y + radius) >= (palY - palH / 2.f) && (y - radius) < (palY - palH / 2.f)) {
+            vy = -std::abs(vy);
+            y = (palY - palH / 2.f) - radius;
+            shape.setPosition(sf::Vector2f(x, y));
+            return true;
+        }
+    }
+    return false;
+}
+
+void Pilka::draw(sf::RenderTarget& target) const {
+    target.draw(shape);
 }
