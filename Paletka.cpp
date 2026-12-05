@@ -1,49 +1,66 @@
+#include "Pilka.h"
 #include <iostream>
+#include <cmath>
 
-class Paletka{
-    private:
-        int x,y,vx,szerokosc;
-    public:
-        Paletka(int sx, int sy, int svx, int sszerokosc){
-            x=sx;
-            y=sy;
-            vx=svx;
-            szerokosc=sszerokosc;
-        }
-        void przesun();
-        void odbij();
-        void kolizjaSciana();
-
-        int getX(){return x;}
-        int getY(){return y;}
-        int getVX(){return vx;}
-        int getSZ(){return szerokosc;}
-};
-void Paletka::przesun(){
-    x+=vx;
-}
-void Paletka::odbij(){
-    vx=-vx;
+Pilka::Pilka(float startX, float startY, float startVx, float startVy, float r)
+    : x(startX), y(startY), vx(startVx), vy(startVy), radius(r)
+{
+    shape.setRadius(radius);
+    shape.setOrigin({radius, radius});
+    shape.setPosition({x, y});
+    shape.setFillColor(sf::Color::White);
 }
 
-void Paletka::kolizjaSciana(){
-    if(getX()-getSZ()/2<0){
-            odbij();
-            std::cout<<"HIT LEFT WALL\n";
-        }
-    if(getX()+getSZ()/2>640){
-            odbij();
-            std::cout<<"HIT RIGHT WALL\n";
-        }
+void Pilka::move() {
+    x += vx;
+    y += vy;
+    shape.setPosition({x, y});
 }
 
-int main(){
-    Paletka p1(500,100, 10,80);
+// kolizje (sciany) i wypisywanie
+void Pilka::bounceX() {
+    vx = -vx;
+    std::cout << "HIT XWALL" << std::endl;
+}
 
-    for (int i=0; i<100; i++){
-        p1.przesun();
-        std::cout<<"x= "<< p1.getX()<<" y= " << p1.getY() << std::endl;
-        p1.kolizjaSciana();
+void Pilka::bounceY() {
+    vy = -vy;
+    std::cout << "HIT YWALL" << std::endl;
+}
+
+void Pilka::collideWalls(float width, float height) {
+    if (x - radius <= 0.f) {
+        x = radius;
+        bounceX();
     }
-return 0;
+    else if (x + radius >= width) {
+        x = width - radius;
+        bounceX();
+    }
+
+    if (y - radius <= 0.f) {
+        y = radius;
+        bounceY();
+    }
+}
+
+bool Pilka::collidePaddle(const Paletka& p) {
+    float palX = p.getX();
+    float palY = p.getY();
+    float palW = p.getSzerokosc();
+    float palH = p.getWysokosc();
+
+    if (x >= palX - palW / 2.f && x <= palX + palW / 2.f) {
+        if ((y + radius) >= (palY - palH / 2.f) && (y - radius) < (palY - palH / 2.f)) {
+            vy = -std::abs(vy);
+            y = (palY - palH / 2.f) - radius;
+            shape.setPosition({x, y});
+            return true;
+        }
+    }
+    return false;
+}
+
+void Pilka::draw(sf::RenderTarget& target) const {
+    target.draw(shape);
 }
