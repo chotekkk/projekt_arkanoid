@@ -60,6 +60,14 @@ bool Pilka::collidePaddle(const Paletka& p) {
     return false;
 }
 
+void Pilka::reset(sf::Vector2f pos, sf::Vector2f vel) {
+    x = pos.x;
+    y = pos.y;
+    vx = vel.x;
+    vy = vel.y;
+    shape.setPosition(sf::Vector2f(x, y));
+}
+
 void Pilka::draw(sf::RenderTarget& target) const {
     target.draw(shape);
 }

@@ -40,10 +40,22 @@ int main() {
                             currentState = AppState::Playing;
                         }
                         else if (menu.getSelectedItem() == 1) {
+                            GameState state;
+                            if (state.loadFromFile("zapis.txt")) {
+                                game.resetStatus();
+                                state.apply(game.getPaletka(), game.getPilka(), game.getBloki(), Game::getBlockSize());
+                                currentState = AppState::Playing;
+                                std::cout << "Gra wczytana!\n";
+                            }
+                            else {
+                                std::cout << "Blad: nie udalo sie wczytac pliku zapis.txt!\n";
+                            }
+                        }
+                        else if (menu.getSelectedItem() == 2) {
                             std::cout << "Najlepsze wyniki (w produkcji)...\n";
                             currentState = AppState::Scores;
                         }
-                        else if (menu.getSelectedItem() == 2) {
+                        else if (menu.getSelectedItem() == 3) {
                             currentState = AppState::Exiting;
                         }
                     }

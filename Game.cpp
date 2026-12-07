@@ -11,12 +11,6 @@ Game::Game()
 
 void Game::initLevel() {
     m_bloki.clear();
-
-    const int ILOSC_KOLUMN = 6;
-    const int ILOSC_WIERSZY = 7;
-    const float ROZMIAR_BLOKU_Y = 25.f;
-    const float ROZMIAR_BLOKU_X = (WIDTH - (ILOSC_KOLUMN - 1) * 2.f) / ILOSC_KOLUMN;
-
     m_bloki.reserve(ILOSC_KOLUMN * ILOSC_WIERSZY);
 
     for (int y = 0; y < ILOSC_WIERSZY; ++y) {
@@ -38,9 +32,13 @@ void Game::initLevel() {
 void Game::reset() {
     m_paletka = Paletka(WIDTH / 2.f, 540.f, 100.f, 20.f, 8.f);
     m_pilka = Pilka(WIDTH / 2.f, 350.f, 4.f, -4.f, 8.f);
+    resetStatus();
+    initLevel();
+}
+
+void Game::resetStatus() {
     m_frameCounter = 0;
     m_gameOver = false;
-    initLevel();
 }
 
 void Game::update(sf::Time dt) {

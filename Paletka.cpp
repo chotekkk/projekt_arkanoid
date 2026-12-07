@@ -29,6 +29,12 @@ void Paletka::clampToBounds(float width) {
     shape.setPosition({x, y});
 }
 
+void Paletka::setPosition(sf::Vector2f pos) {
+    x = pos.x;
+    y = pos.y;
+    shape.setPosition({x, y});
+}
+
 void Paletka::draw(sf::RenderTarget& target) const {
     target.draw(shape);
 }
