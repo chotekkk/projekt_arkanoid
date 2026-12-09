@@ -42,8 +42,7 @@ int main() {
                         else if (menu.getSelectedItem() == 1) {
                             GameState state;
                             if (state.loadFromFile("zapis.txt")) {
-                                game.resetStatus();
-                                state.apply(game.getPaletka(), game.getPilka(), game.getBloki(), Game::getBlockSize());
+                                game.applyState(state);
                                 currentState = AppState::Playing;
                                 std::cout << "Gra wczytana!\n";
                             }
@@ -64,9 +63,12 @@ int main() {
                     if (keyPressed->scancode == sf::Keyboard::Scancode::Escape) {
                         currentState = AppState::Menu;
                     }
-                    else if (keyPressed->scancode == sf::Keyboard::Scancode::F5) {
+                    else if (keyPressed->scancode == sf::Keyboard::Scancode::Enter && game.isFinished()) {
+                        game.reset();
+                    }
+                    else if (keyPressed->scancode == sf::Keyboard::Scancode::F5 && !game.isFinished()) {
                         GameState state;
-                        state.capture(game.getPaletka(), game.getPilka(), game.getBloki());
+                        state.capture(game.getPaletka(), game.getPilka(), game.getBloki(), game.getScore());
                         if (state.saveToFile("zapis.txt")) {
                             std::cout << "Gra zapisana!\n";
                         }
@@ -90,9 +92,6 @@ int main() {
 
         if (currentState == AppState::Playing) {
             game.update(dt);
-            if (game.isGameOver()) {
-                currentState = AppState::Menu;
-            }
         }
 
         window.clear(sf::Color(20, 20, 30));

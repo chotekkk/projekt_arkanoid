@@ -1,10 +1,11 @@
 #include "GameState.h"
 #include <fstream>
 
-void GameState::capture(const Paletka& p, const Pilka& b, const std::vector<Stone>& stones) {
+void GameState::capture(const Paletka& p, const Pilka& b, const std::vector<Stone>& stones, int currentScore) {
     paddlePosition = { p.getX(), p.getY() };
     ballPosition = { b.getX(), b.getY() };
     ballVelocity = { b.getVx(), b.getVy() };
+    score = currentScore;
 
     blocks.clear();
     blocks.reserve(stones.size());
@@ -30,6 +31,8 @@ bool GameState::saveToFile(const std::string& filename) const {
     for (const auto& block : blocks) {
         file << block.x << " " << block.y << " " << block.hp << "\n";
     }
+
+    file << "SCORE " << score << "\n";
 
     file.close();
     return true;
@@ -63,6 +66,12 @@ bool GameState::loadFromFile(const std::string& filename) {
             return false;
         }
         blocks.push_back({ x, y, hp });
+    }
+
+    score = 0;
+    int savedScore = 0;
+    if ((file >> label >> savedScore) && label == "SCORE") {
+        score = savedScore;
     }
 
     file.close();
