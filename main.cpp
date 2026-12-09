@@ -4,6 +4,7 @@
 #include "Game.h"
 #include "Menu.h"
 #include "GameState.h"
+#include "ScoreManager.h"
 
 enum class AppState { Menu, Playing, Scores, Exiting };
 
@@ -11,9 +12,15 @@ int main() {
     sf::RenderWindow window(sf::VideoMode({800, 600}), "Arkanoid");
     window.setFramerateLimit(60);
 
-    Menu menu(static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y));
+    const float winWidth = static_cast<float>(window.getSize().x);
+    const float winHeight = static_cast<float>(window.getSize().y);
+
+    Menu menu(winWidth, winHeight);
+    ScoreManager scoreManager("wyniki.txt", winWidth, winHeight);
     Game game;
+
     AppState currentState = AppState::Menu;
+    bool scoreRecorded = false;
     sf::Clock deltaClock;
 
     while (window.isOpen()) {
@@ -37,12 +44,14 @@ int main() {
                     else if (keyPressed->scancode == sf::Keyboard::Scancode::Enter) {
                         if (menu.getSelectedItem() == 0) {
                             game.reset();
+                            scoreRecorded = false;
                             currentState = AppState::Playing;
                         }
                         else if (menu.getSelectedItem() == 1) {
                             GameState state;
                             if (state.loadFromFile("zapis.txt")) {
                                 game.applyState(state);
+                                scoreRecorded = false;
                                 currentState = AppState::Playing;
                                 std::cout << "Gra wczytana!\n";
                             }
@@ -51,7 +60,6 @@ int main() {
                             }
                         }
                         else if (menu.getSelectedItem() == 2) {
-                            std::cout << "Najlepsze wyniki (w produkcji)...\n";
                             currentState = AppState::Scores;
                         }
                         else if (menu.getSelectedItem() == 3) {
@@ -65,6 +73,7 @@ int main() {
                     }
                     else if (keyPressed->scancode == sf::Keyboard::Scancode::Enter && game.isFinished()) {
                         game.reset();
+                        scoreRecorded = false;
                     }
                     else if (keyPressed->scancode == sf::Keyboard::Scancode::F5 && !game.isFinished()) {
                         GameState state;
@@ -92,6 +101,10 @@ int main() {
 
         if (currentState == AppState::Playing) {
             game.update(dt);
+            if (game.isFinished() && !scoreRecorded) {
+                scoreManager.addScore(game.getScore(), game.isWon());
+                scoreRecorded = true;
+            }
         }
 
         window.clear(sf::Color(20, 20, 30));
@@ -101,6 +114,9 @@ int main() {
         }
         else if (currentState == AppState::Playing) {
             game.render(window);
+        }
+        else if (currentState == AppState::Scores) {
+            scoreManager.draw(window);
         }
 
         window.display();
