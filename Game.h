@@ -34,16 +34,16 @@ private:
     sf::RectangleShape m_endOverlay;
 
     void initLevel();
+    void resetStatus();
     void updateHud();
     void updateEndOverlay();
 
 public:
     Game();
     void reset();
-    void resetStatus();
     void applyState(const GameState& state);
     void update(sf::Time dt);
-    void render(sf::RenderTarget& target);
+    void render(sf::RenderTarget& target) const;
 
     bool isGameOver() const { return m_gameOver; }
     bool isWon() const { return m_won; }
@@ -52,12 +52,7 @@ public:
 
     static sf::Vector2f getBlockSize() { return { ROZMIAR_BLOKU_X, ROZMIAR_BLOKU_Y }; }
 
-    Paletka& getPaletka() { return m_paletka; }
     const Paletka& getPaletka() const { return m_paletka; }
-
-    Pilka& getPilka() { return m_pilka; }
     const Pilka& getPilka() const { return m_pilka; }
-
-    std::vector<Stone>& getBloki() { return m_bloki; }
     const std::vector<Stone>& getBloki() const { return m_bloki; }
 };

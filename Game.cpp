@@ -190,7 +190,7 @@ void Game::update(sf::Time dt) {
     m_frameCounter++;
 }
 
-void Game::render(sf::RenderTarget& target) {
+void Game::render(sf::RenderTarget& target) const {
     for (const auto& blok : m_bloki) {
         blok.draw(target);
     }
