@@ -13,12 +13,14 @@ private:
 public:
     Paletka(float startX, float startY, float szer, float wys, float pred);
 
+    void setPosition(sf::Vector2f pos);
+    void setSzerokosc(float nowaSzerokosc);
     void moveLeft();
     void moveRight();
     void clampToBounds(float width);
-    void setPosition(sf::Vector2f pos);
     void draw(sf::RenderTarget& target) const;
 
+    sf::FloatRect getBounds() const { return shape.getGlobalBounds(); }
     float getX() const { return x; }
     float getY() const { return y; }
     float getSzerokosc() const { return szerokosc; }

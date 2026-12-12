@@ -1,12 +1,14 @@
 #include "Game.h"
 #include "GameState.h"
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <string>
 
 Game::Game()
-    : m_paletka(WIDTH / 2.f, 540.f, 100.f, 20.f, 8.f),
+    : m_paletka(WIDTH / 2.f, 540.f, DEFAULT_PADDLE_WIDTH, 20.f, 8.f),
       m_pilka(WIDTH / 2.f, 350.f, 4.f, -4.f, 8.f),
+      m_rng(std::random_device{}()),
       m_hudText(m_font),
       m_endTitleText(m_font),
       m_endHintText(m_font)
@@ -53,14 +55,76 @@ void Game::initLevel() {
     }
 }
 
+void Game::maybeSpawnBonus(sf::Vector2f spawnPos) {
+    std::uniform_real_distribution<float> dist(0.f, 1.f);
+    if (dist(m_rng) < BONUS_DROP_CHANCE) {
+        m_bonuses.push_back(std::make_unique<WidePaddleBonus>(spawnPos));
+    }
+}
+
+void Game::activateWidePaddle(float extraWidth, float durationSeconds) {
+    m_paletka.setSzerokosc(DEFAULT_PADDLE_WIDTH + extraWidth);
+    m_paletka.clampToBounds(WIDTH);
+    m_widePaddleTimer = durationSeconds;
+    m_lastDisplayedBonusSec = static_cast<int>(std::ceil(m_widePaddleTimer));
+    updateHud();
+}
+
+void Game::updateBonuses(float dtSeconds) {
+    if (m_widePaddleTimer > 0.f) {
+        m_widePaddleTimer -= dtSeconds;
+        if (m_widePaddleTimer <= 0.f) {
+            m_widePaddleTimer = 0.f;
+            m_lastDisplayedBonusSec = 0;
+            m_paletka.setSzerokosc(DEFAULT_PADDLE_WIDTH);
+            m_paletka.clampToBounds(WIDTH);
+            updateHud();
+        }
+        else {
+            int secLeft = static_cast<int>(std::ceil(m_widePaddleTimer));
+            if (secLeft != m_lastDisplayedBonusSec) {
+                m_lastDisplayedBonusSec = secLeft;
+                updateHud();
+            }
+        }
+    }
+
+    sf::FloatRect paddleBounds = m_paletka.getBounds();
+    for (auto& bonus : m_bonuses) {
+        bonus->update();
+
+        if (bonus->getBounds().findIntersection(paddleBounds).has_value()) {
+            bonus->apply(*this);
+            bonus->deactivate();
+        }
+        else if (bonus->isOutOfBounds(HEIGHT)) {
+            bonus->deactivate();
+        }
+    }
+
+    m_bonuses.erase(
+        std::remove_if(m_bonuses.begin(), m_bonuses.end(),
+            [](const std::unique_ptr<Bonus>& b) { return !b->isActive(); }),
+        m_bonuses.end()
+    );
+}
+
 void Game::updateHud() {
     if (!m_fontLoaded) return;
 
-    m_hudText.setString(
+    std::string hud =
         "Wynik: " + std::to_string(m_score) +
-        "   |   Bloki: " + std::to_string(m_bloki.size()) +
-        "   |   F5: Zapisz   ESC: Menu"
-    );
+        "  |  Bloki: " + std::to_string(m_bloki.size());
+
+    if (m_widePaddleTimer > 0.f) {
+        int secLeft = static_cast<int>(std::ceil(m_widePaddleTimer));
+        hud += "  |  +Paletka: " + std::to_string(secLeft) + "s  |  F5/ESC";
+    }
+    else {
+        hud += "  |  F5: Zapisz  ESC: Menu";
+    }
+
+    m_hudText.setString(hud);
 }
 
 void Game::updateEndOverlay() {
@@ -95,7 +159,7 @@ void Game::updateEndOverlay() {
 }
 
 void Game::reset() {
-    m_paletka = Paletka(WIDTH / 2.f, 540.f, 100.f, 20.f, 8.f);
+    m_paletka = Paletka(WIDTH / 2.f, 540.f, DEFAULT_PADDLE_WIDTH, 20.f, 8.f);
     m_pilka = Pilka(WIDTH / 2.f, 350.f, 4.f, -4.f, 8.f);
     resetStatus();
     initLevel();
@@ -105,12 +169,16 @@ void Game::reset() {
 void Game::resetStatus() {
     m_frameCounter = 0;
     m_score = 0;
+    m_widePaddleTimer = 0.f;
+    m_lastDisplayedBonusSec = 0;
+    m_bonuses.clear();
     m_gameOver = false;
     m_won = false;
 }
 
 void Game::applyState(const GameState& state) {
     resetStatus();
+    m_paletka.setSzerokosc(DEFAULT_PADDLE_WIDTH);
     state.apply(m_paletka, m_pilka, m_bloki, getBlockSize());
     m_score = state.getScore();
     m_won = m_bloki.empty();
@@ -121,9 +189,9 @@ void Game::applyState(const GameState& state) {
 }
 
 void Game::update(sf::Time dt) {
-    (void)dt;
-
     if (isFinished()) return;
+
+    float dtSeconds = std::min(dt.asSeconds(), 0.1f);
 
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A) ||
         sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left)) {
@@ -153,6 +221,11 @@ void Game::update(sf::Time dt) {
                 m_score += PUNKTY_ZA_TRAFIENIE;
                 if (blok.isDestroyed()) {
                     m_score += BONUS_ZA_ZNISZCZENIE;
+                    sf::FloatRect b = blok.getBounds();
+                    maybeSpawnBonus({
+                        b.position.x + b.size.x / 2.f,
+                        b.position.y + b.size.y / 2.f
+                    });
                 }
                 hitBlock = true;
                 break;
@@ -176,6 +249,8 @@ void Game::update(sf::Time dt) {
         }
     }
 
+    updateBonuses(dtSeconds);
+
     if (m_pilka.getY() - m_pilka.getRadius() > HEIGHT) {
         std::cout << "MISS! KONIEC GRY. Wynik: " << m_score << "\n";
         m_gameOver = true;
@@ -193,6 +268,10 @@ void Game::update(sf::Time dt) {
 void Game::render(sf::RenderTarget& target) const {
     for (const auto& blok : m_bloki) {
         blok.draw(target);
+    }
+
+    for (const auto& bonus : m_bonuses) {
+        bonus->draw(target);
     }
 
     m_paletka.draw(target);

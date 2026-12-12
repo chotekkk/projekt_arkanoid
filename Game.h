@@ -1,9 +1,12 @@
 #pragma once
 #include <SFML/Graphics.hpp>
+#include <memory>
+#include <random>
 #include <vector>
 #include "Paletka.h"
 #include "Pilka.h"
 #include "Stone.h"
+#include "Bonus.h"
 
 class GameState;
 
@@ -11,18 +14,25 @@ class Game {
 private:
     static constexpr float WIDTH = 800.f;
     static constexpr float HEIGHT = 600.f;
+    static constexpr float DEFAULT_PADDLE_WIDTH = 100.f;
     static constexpr int ILOSC_KOLUMN = 6;
     static constexpr int ILOSC_WIERSZY = 7;
     static constexpr float ROZMIAR_BLOKU_Y = 25.f;
     static constexpr float ROZMIAR_BLOKU_X = (WIDTH - (ILOSC_KOLUMN - 1) * 2.f) / ILOSC_KOLUMN;
     static constexpr int PUNKTY_ZA_TRAFIENIE = 10;
     static constexpr int BONUS_ZA_ZNISZCZENIE = 20;
+    static constexpr float BONUS_DROP_CHANCE = 0.35f;
 
     Paletka m_paletka;
     Pilka m_pilka;
     std::vector<Stone> m_bloki;
+    std::vector<std::unique_ptr<Bonus>> m_bonuses;
+    std::mt19937 m_rng;
+
     int m_frameCounter = 0;
     int m_score = 0;
+    float m_widePaddleTimer = 0.f;
+    int m_lastDisplayedBonusSec = 0;
     bool m_gameOver = false;
     bool m_won = false;
 
@@ -35,6 +45,8 @@ private:
 
     void initLevel();
     void resetStatus();
+    void maybeSpawnBonus(sf::Vector2f spawnPos);
+    void updateBonuses(float dtSeconds);
     void updateHud();
     void updateEndOverlay();
 
@@ -42,6 +54,7 @@ public:
     Game();
     void reset();
     void applyState(const GameState& state);
+    void activateWidePaddle(float extraWidth, float durationSeconds);
     void update(sf::Time dt);
     void render(sf::RenderTarget& target) const;
 
