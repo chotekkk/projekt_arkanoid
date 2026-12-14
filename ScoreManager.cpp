@@ -90,7 +90,7 @@ void ScoreManager::rebuildTexts() {
                              + m_scores[i].status + "]";
             sf::Color color = (m_scores[i].status == "WYGRANA")
                             ? sf::Color::Green
-                            : sf::Color::White;
+                            : sf::Color::Red;
             m_texts.push_back(makeCenteredText(line, 24, color, 120.f + static_cast<float>(i) * 38.f));
         }
     }

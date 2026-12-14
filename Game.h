@@ -55,7 +55,7 @@ private:
     void updateEndOverlay();
 
 public:
-    explicit Game(bool loadAssets = true);
+    Game(bool loadAssets = true);
     void reset();
     void applyState(const GameState& state);
     void activateWidePaddle(float extraWidth, float durationSeconds);

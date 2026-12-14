@@ -59,7 +59,7 @@ bool runAllTests() {
     {
         Pilka b(10.f, 10.f, -5.f, -5.f, 8.f);
         b.move();
-        b.collideWalls(800.f, 600.f);
+        b.collideWalls(800.f);
 
         check(near(b.getX(), 8.f) && near(b.getVx(), 5.f) &&
               near(b.getY(), 8.f) && near(b.getVy(), 5.f),

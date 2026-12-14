@@ -1,6 +1,4 @@
 #include "Pilka.h"
-//#include <iostream>
-#include <cmath>
 
 Pilka::Pilka(float startX, float startY, float startVx, float startVy, float r)
     : x(startX), y(startY), vx(startVx), vy(startVy), radius(r)
@@ -19,15 +17,13 @@ void Pilka::move() {
 
 void Pilka::bounceX() {
     vx = -vx;
-//    std::cout << "HIT XWALL\n";
 }
 
 void Pilka::bounceY() {
     vy = -vy;
-//    std::cout << "HIT YWALL\n";
 }
 
-void Pilka::collideWalls(float width, float height) {
+void Pilka::collideWalls(float width) {
     if (x - radius <= 0.f) {
         x = radius;
         bounceX();
@@ -51,7 +47,7 @@ bool Pilka::collidePaddle(const Paletka& p) {
 
     if (x >= palX - palW / 2.f && x <= palX + palW / 2.f) {
         if ((y + radius) >= (palY - palH / 2.f) && (y - radius) < (palY - palH / 2.f)) {
-            vy = -std::abs(vy);
+            vy = -vy;
             y = (palY - palH / 2.f) - radius;
             shape.setPosition(sf::Vector2f(x, y));
             return true;

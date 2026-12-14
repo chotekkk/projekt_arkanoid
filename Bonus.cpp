@@ -1,8 +1,7 @@
 #include "Bonus.h"
 #include "Game.h"
 
-Bonus::Bonus(sf::Vector2f startPos, sf::Color color, float speed)
-    : m_speed(speed)
+Bonus::Bonus(sf::Vector2f startPos, sf::Color color, float speed) : m_speed(speed)
 {
     m_shape.setSize({ 28.f, 14.f });
     m_shape.setOrigin({ 14.f, 7.f });

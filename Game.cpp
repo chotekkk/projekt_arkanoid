@@ -203,7 +203,7 @@ void Game::update(sf::Time dt, const InputState& input) {
     m_paletka.clampToBounds(WIDTH);
 
     m_pilka.move();
-    m_pilka.collideWalls(WIDTH, HEIGHT);
+    m_pilka.collideWalls(WIDTH);
     m_pilka.collidePaddle(m_paletka);
 
     sf::FloatRect ballBounds(

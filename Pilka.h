@@ -15,7 +15,7 @@ public:
     void move();
     void bounceX();
     void bounceY();
-    void collideWalls(float width, float height);
+    void collideWalls(float width);
     bool collidePaddle(const Paletka& p);
     void reset(sf::Vector2f pos, sf::Vector2f vel);
     void draw(sf::RenderTarget& target) const;

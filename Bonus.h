@@ -30,6 +30,6 @@ private:
     static constexpr float DURATION_SEC = 8.f;
 
 public:
-    explicit WidePaddleBonus(sf::Vector2f startPos);
+    WidePaddleBonus(sf::Vector2f startPos);
     void apply(Game& game) override;
 };
