@@ -5,7 +5,7 @@
 #include <iostream>
 #include <string>
 
-Game::Game()
+Game::Game(bool loadAssets)
     : m_paletka(WIDTH / 2.f, 540.f, DEFAULT_PADDLE_WIDTH, 20.f, 8.f),
       m_pilka(WIDTH / 2.f, 350.f, 4.f, -4.f, 8.f),
       m_rng(std::random_device{}()),
@@ -13,9 +13,11 @@ Game::Game()
       m_endTitleText(m_font),
       m_endHintText(m_font)
 {
-    m_fontLoaded = m_font.openFromFile("arial.ttf");
-    if (!m_fontLoaded) {
-        std::cerr << "Blad: Game nie mogl zaladowac czcionki arial.ttf!\n";
+    if (loadAssets) {
+        m_fontLoaded = m_font.openFromFile("arial.ttf");
+        if (!m_fontLoaded) {
+            std::cerr << "Blad: Game nie mogl zaladowac czcionki arial.ttf!\n";
+        }
     }
 
     m_hudText.setCharacterSize(20);
@@ -167,7 +169,6 @@ void Game::reset() {
 }
 
 void Game::resetStatus() {
-    m_frameCounter = 0;
     m_score = 0;
     m_widePaddleTimer = 0.f;
     m_lastDisplayedBonusSec = 0;
@@ -188,17 +189,15 @@ void Game::applyState(const GameState& state) {
     }
 }
 
-void Game::update(sf::Time dt) {
+void Game::update(sf::Time dt, const InputState& input) {
     if (isFinished()) return;
 
     float dtSeconds = std::min(dt.asSeconds(), 0.1f);
 
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A) ||
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left)) {
+    if (input.moveLeft) {
         m_paletka.moveLeft();
     }
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D) ||
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right)) {
+    if (input.moveRight) {
         m_paletka.moveRight();
     }
     m_paletka.clampToBounds(WIDTH);
@@ -242,7 +241,6 @@ void Game::update(sf::Time dt) {
         updateHud();
 
         if (m_bloki.empty()) {
-            std::cout << "WYGRANA! Wynik: " << m_score << "\n";
             m_won = true;
             updateEndOverlay();
             return;
@@ -252,17 +250,9 @@ void Game::update(sf::Time dt) {
     updateBonuses(dtSeconds);
 
     if (m_pilka.getY() - m_pilka.getRadius() > HEIGHT) {
-        std::cout << "MISS! KONIEC GRY. Wynik: " << m_score << "\n";
         m_gameOver = true;
         updateEndOverlay();
-        return;
     }
-
-    if (m_frameCounter % 40 == 0) {
-        std::cout << "x=" << m_pilka.getX() << " y=" << m_pilka.getY()
-                  << " vx=" << m_pilka.getVx() << " vy=" << m_pilka.getVy() << "\n";
-    }
-    m_frameCounter++;
 }
 
 void Game::render(sf::RenderTarget& target) const {

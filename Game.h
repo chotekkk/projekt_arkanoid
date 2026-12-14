@@ -10,6 +10,11 @@
 
 class GameState;
 
+struct InputState {
+    bool moveLeft = false;
+    bool moveRight = false;
+};
+
 class Game {
 private:
     static constexpr float WIDTH = 800.f;
@@ -29,7 +34,6 @@ private:
     std::vector<std::unique_ptr<Bonus>> m_bonuses;
     std::mt19937 m_rng;
 
-    int m_frameCounter = 0;
     int m_score = 0;
     float m_widePaddleTimer = 0.f;
     int m_lastDisplayedBonusSec = 0;
@@ -51,16 +55,17 @@ private:
     void updateEndOverlay();
 
 public:
-    Game();
+    explicit Game(bool loadAssets = true);
     void reset();
     void applyState(const GameState& state);
     void activateWidePaddle(float extraWidth, float durationSeconds);
-    void update(sf::Time dt);
+    void update(sf::Time dt, const InputState& input = {});
     void render(sf::RenderTarget& target) const;
 
     bool isGameOver() const { return m_gameOver; }
     bool isWon() const { return m_won; }
     bool isFinished() const { return m_gameOver || m_won; }
+    bool isWidePaddleActive() const { return m_widePaddleTimer > 0.f; }
     int getScore() const { return m_score; }
 
     static sf::Vector2f getBlockSize() { return { ROZMIAR_BLOKU_X, ROZMIAR_BLOKU_Y }; }

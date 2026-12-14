@@ -27,7 +27,7 @@ private:
     void rebuildTexts();
 
 public:
-    ScoreManager(const std::string& filename, float width, float height);
+    ScoreManager(const std::string& filename, float width, float height, bool loadAssets = true);
 
     void addScore(int score, bool won);
     void draw(sf::RenderTarget& target) const;

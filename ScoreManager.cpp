@@ -3,12 +3,14 @@
 #include <fstream>
 #include <iostream>
 
-ScoreManager::ScoreManager(const std::string& filename, float width, float height)
+ScoreManager::ScoreManager(const std::string& filename, float width, float height, bool loadAssets)
     : m_filename(filename), m_width(width), m_height(height)
 {
-    m_fontLoaded = m_font.openFromFile("arial.ttf");
-    if (!m_fontLoaded) {
-        std::cerr << "Blad: ScoreManager nie mogl zaladowac czcionki arial.ttf!\n";
+    if (loadAssets) {
+        m_fontLoaded = m_font.openFromFile("arial.ttf");
+        if (!m_fontLoaded) {
+            std::cerr << "Blad: ScoreManager nie mogl zaladowac czcionki arial.ttf!\n";
+        }
     }
 
     load();

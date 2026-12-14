@@ -1,14 +1,20 @@
 #include <SFML/Graphics.hpp>
 #include <iostream>
 #include <optional>
+#include <string>
 #include "Game.h"
 #include "Menu.h"
 #include "GameState.h"
 #include "ScoreManager.h"
+#include "Tests.h"
 
 enum class AppState { Menu, Playing, Scores, Exiting };
 
-int main() {
+int main(int argc, char* argv[]) {
+    if (argc > 1 && std::string(argv[1]) == "--test") {
+        return runAllTests() ? 0 : 1;
+    }
+
     sf::RenderWindow window(sf::VideoMode({800, 600}), "Arkanoid");
     window.setFramerateLimit(60);
 
@@ -100,7 +106,13 @@ int main() {
         }
 
         if (currentState == AppState::Playing) {
-            game.update(dt);
+            InputState input;
+            input.moveLeft = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A) ||
+                             sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left);
+            input.moveRight = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D) ||
+                              sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right);
+
+            game.update(dt, input);
             if (game.isFinished() && !scoreRecorded) {
                 scoreManager.addScore(game.getScore(), game.isWon());
                 scoreRecorded = true;

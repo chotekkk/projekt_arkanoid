@@ -1,5 +1,5 @@
 #include "Pilka.h"
-#include <iostream>
+//#include <iostream>
 #include <cmath>
 
 Pilka::Pilka(float startX, float startY, float startVx, float startVy, float r)
@@ -19,12 +19,12 @@ void Pilka::move() {
 
 void Pilka::bounceX() {
     vx = -vx;
-    std::cout << "HIT XWALL\n";
+//    std::cout << "HIT XWALL\n";
 }
 
 void Pilka::bounceY() {
     vy = -vy;
-    std::cout << "HIT YWALL\n";
+//    std::cout << "HIT YWALL\n";
 }
 
 void Pilka::collideWalls(float width, float height) {
