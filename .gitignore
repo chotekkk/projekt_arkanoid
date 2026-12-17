@@ -1,0 +1,8 @@
+build/
+cmake-build-*/
+out/
+
+*.exe
+
+zapis.txt
+wyniki.txt
