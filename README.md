@@ -1,6 +1,6 @@
 # Arkanoid
 
-Klasyczna gra zręcznościowa **Arkanoid** napisana obiektowo w języku **C++** z wykorzystaniem biblioteki graficznej **SFML 3**. Projekt został zaprojektowany zgodnie z zasadą jednej odpowiedzialności, silną hermetyzacją, polimorficznym systemem bonusów oraz wbudowanym zestawem automatycznych testów jednostkowych.
+Klasyczna gra zręcznościowa **Arkanoid** napisana obiektowo w języku **C++** z wykorzystaniem biblioteki graficznej **SFML 3**. Projekt został zaprojektowany zgodnie z zasadą jednej odpowiedzialności, silną hermetyzacją, polimorficznym systemem bonusów oraz zestawem automatycznych testów jednostkowych w frameworku **Catch2 v3**.
 
 ## Funkcjonalności
 
@@ -10,11 +10,11 @@ Klasyczna gra zręcznościowa **Arkanoid** napisana obiektowo w języku **C++** 
 - **Polimorficzny system bonusów:** 35% szans na wypadnięcie kapsuły po rozbiciu klocka (`WidePaddleBonus` poszerza paletkę ze `100 px` do `150 px` na `8 s`, z odliczaniem niezależnym od liczby klatek na sekundę).
 - **Zapis i odczyt stanu gry (`zapis.txt`):** zapis pozycji paletki, położenia i wektora prędkości piłki, wszystkich żywych klocków z ich HP oraz punktacji pod klawiszem `F5`, z walidacją etykiet przy wczytywaniu.
 - **Trwały ranking TOP 10 (`wyniki.txt`):** automatyczne dopisywanie wyniku po zakończeniu rundy, stabilne sortowanie malejące oraz rozróżnienie statusu kolorem (`WYGRANA` na zielono, `PRZEGRANA` na czerwono).
-- **Tryb testowy (`--test`):** 10 izolowanych testów jednostkowych uruchamianych w konsoli bez otwierania okna gry i bez zależności od pliku czcionki.
+- **Testy jednostkowe (Catch2 v3):** 10 izolowanych przypadków testowych (`TEST_CASE` / `SECTION`) kompilowanych do osobnego pliku wykonywalnego `tests.exe` i uruchamianych w konsoli bez otwierania okna gry oraz bez zależności od pliku czcionki.
 
 ## Architektura i diagram klas
 
-Punkt wejścia (`main.cpp`) uruchamia testy lub tworzy instancję klasy `Application`, która odpowiada za okno SFML, maszynę stanów i główną pętlę gry (`processEvents` → `update` → `render`). Logika rozgrywki w `Game` jest oddzielona od serializacji (`GameState`), rankingu (`ScoreManager`) i fizycznej klawiatury (`InputState`).
+Punkt wejścia (`main.cpp`) tworzy wyłącznie instancję klasy `Application`, która odpowiada za okno SFML, maszynę stanów i główną pętlę gry (`processEvents` → `update` → `render`). Logika rozgrywki w `Game` jest oddzielona od serializacji (`GameState`), rankingu (`ScoreManager`), fizycznej klawiatury (`InputState`) oraz kodu testów jednostkowych (`Tests.cpp`).
 
 ```mermaid
 classDiagram
@@ -116,7 +116,7 @@ classDiagram
 
 | Plik | Odpowiedzialność |
 | :--- | :--- |
-| `main.cpp` | Cienki punkt wejścia — obsługa argumentu `--test` lub uruchomienie `Application::run()`. |
+| `main.cpp` | Cienki punkt wejścia — tworzy obiekt `Application` i uruchamia `Application::run()`. |
 | `App.h` / `App.cpp` | Klasa `Application`: okno `800 × 600` (60 FPS), maszyna stanów `AppState` oraz pętla gry (`processEvents`, `update`, `render`). |
 | `Menu.h` / `Menu.cpp` | Wyświetlanie 4 pozycji menu głównego i obsługa podświetlenia z zawijaniem na końcach listy. |
 | `Game.h` / `Game.cpp` | Silnik rozgrywki, struktura `InputState`, generowanie planszy, kolizje, punktacja, system bonusów, HUD i ekran końcowy. |
@@ -126,40 +126,44 @@ classDiagram
 | `Bonus.h` / `Bonus.cpp` | Abstrakcyjna klasa bazowa `Bonus` (`apply = 0`, wirtualny destruktor) oraz konkretny bonus `WidePaddleBonus`. |
 | `GameState.h` / `GameState.cpp` | Wzorzec *Memento / Snapshot* — przechwytywanie, zapis i wczytywanie stanu gry (`zapis.txt`). |
 | `ScoreManager.h` / `ScoreManager.cpp` | Trwały ranking TOP 10 (`wyniki.txt`), sortowanie malejące i renderowanie tabeli wyników. |
-| `Tests.h` / `Tests.cpp` | Moduł 10 testów jednostkowych z funkcjami pomocniczymi i czyszczeniem plików tymczasowych. |
+| `Tests.cpp` | Zestaw 10 testów jednostkowych w **Catch2 v3** (`TEST_CASE`, `SECTION`, `Catch::Approx`) ze strażnikiem RAII `TempFileGuard` sprzątającym pliki tymczasowe. |
 | `arial.ttf` | Plik czcionki wykorzystywany przez menu, HUD, ekran końcowy i tabelę wyników. |
 
-## Zastosowane mechanizmy C++17 i SFML 3
+## Zastosowane mechanizmy C++ i SFML 3
 
 - **Hermetyzacja i kompozycja:** obiekty graficzne SFML są prywatnymi polami klas (np. `m_shape` w `Stone`), dzięki czemu kod zewnętrzny nie może zmienić wyglądu klocka z pominięciem logiki HP; `Game` udostępnia swoje obiekty wyłącznie przez stałe referencje `const&`.
-- **Polimorfizm i zarządzanie pamięcią (RAII):** spadające bonusy są przechowywane w `std::vector<std::unique_ptr<Bonus>>` z wirtualnym destruktorem (`virtual ~Bonus() = default`). Pamięć jest zwalniana automatycznie bez ręcznych wywołań `new` / `delete`.
+- **Polimorfizm i zarządzanie pamięcią (RAII):** spadające bonusy są przechowywane w `std::vector<std::unique_ptr<Bonus>>` z wirtualnym destruktorem (`virtual ~Bonus() = default`). Pamięć jest zwalniana automatycznie bez ręcznych wywołań `new` / `delete`, a w testach sprzątaniem plików tymczasowych zarządza strażnik RAII `TempFileGuard`.
 - **Bezpieczne usuwanie z wektorów:** zniszczone klocki i nieaktywne bonusy są usuwane poza pętlą kolizji za pomocą idiomu `erase` + `std::remove_if` z wyrażeniami lambda (brak problemu unieważniania iteratorów).
-- **Testowalność przez wstrzykiwanie zależności:** wejście gracza przekazywane jest strukturą `InputState`, a konstruktory `Game` i `ScoreManager` przyjmują parametr `bool loadAssets = true`, umożliwiając testy bez zasobów graficznych.
+- **Testowalność przez wstrzykiwanie zależności:** wejście gracza przekazywane jest strukturą `InputState`, a konstruktory `Game` i `ScoreManager` przyjmują parametr `bool loadAssets = true`, umożliwiając testy bez zasobów graficznych i bez okna SFML.
 - **Nowoczesny C++17 i API SFML 3:** `std::optional` w `pollEvent()`, `findIntersection()`, `std::stable_sort`, `std::mt19937`, `std::filesystem`, `static constexpr` oraz `enum class`.
 
 ## Wymagania, kompilacja i uruchomienie
 
 ### Wymagania
-- Kompilator wspierający standard **C++17** (np. `g++` / MSYS2 UCRT64 / MSVC)
+- Kompilator wspierający standard **C++17** (np. `g++` w środowisku MSYS2 UCRT64)
 - Biblioteka **SFML 3** (`sfml-graphics`, `sfml-window`, `sfml-system`)
+- Framework **Catch2 v3** (`Catch2`, `Catch2Main`) — wymagany wyłącznie do kompilacji testów jednostkowych (instalacja w MSYS2 UCRT64: `pacman -S mingw-w64-ucrt-x86_64-catch`)
 
-### Kompilacja (`g++` / MSYS2)
-
-```bash
-g++ -std=c++17 *.cpp -o arkanoid.exe -lsfml-graphics -lsfml-window -lsfml-system
-```
-
-### Uruchomienie gry
+### Kompilacja i uruchomienie gry (`g++` / MSYS2)
 
 ```bash
+g++ -std=c++17 main.cpp App.cpp Bonus.cpp Game.cpp GameState.cpp Menu.cpp Paletka.cpp Pilka.cpp ScoreManager.cpp Stone.cpp -o arkanoid.exe -lsfml-graphics -lsfml-window -lsfml-system
 ./arkanoid.exe
 ```
 
-### Uruchomienie testów jednostkowych
+### Kompilacja i uruchomienie testów jednostkowych (Catch2 v3)
+
+Testy są kompilowane jako osobny plik wykonywalny (bez `main.cpp` — funkcję `main()` dostarcza biblioteka `Catch2Main`):
 
 ```bash
-./arkanoid.exe --test
+g++ -std=c++17 Tests.cpp Bonus.cpp Game.cpp GameState.cpp Paletka.cpp Pilka.cpp ScoreManager.cpp Stone.cpp -o tests.exe -lCatch2Main -lCatch2 -lsfml-graphics -lsfml-window -lsfml-system
+./tests.exe
 ```
+
+Przydatne flagi Catch2:
+- `./tests.exe -s` — wyświetla wszystkie asercje (również zaliczone),
+- `./tests.exe "[game]"` — uruchamia wyłącznie testy z wybranym tagiem,
+- `./tests.exe --list-tests` — wypisuje listę dostępnych przypadków testowych.
 
 ### Uwagi uruchomieniowe
 - Plik czcionki **`arial.ttf`** musi znajdować się w katalogu roboczym obok `arkanoid.exe`.
@@ -187,9 +191,9 @@ Plik tekstowy z jawnymi etykietami kontrolnymi weryfikowanymi w `GameState::load
 PADDLE 400 540
 BALL 412.5 298.0 4 -4
 BLOCKS_COUNT 3
-0 50 131.667 3
-133.667 50 131.667 2
-267.333 77 131.667 1
+0 50 3
+133.667 50 2
+267.333 77 1
 SCORE 170
 ```
 
@@ -204,24 +208,22 @@ Każdy wiersz zawiera parę `<punkty> <status>`, posortowaną malejąco i ograni
 310 PRZEGRANA
 ```
 
-## Testy jednostkowe (`--test`)
+## Testy jednostkowe (Catch2 v3)
 
-Uruchomienie `./arkanoid.exe --test` weryfikuje wszystkie główne moduły projektu i automatycznie sprząta pliki tymczasowe (`test_state.tmp`, `test_scores.tmp`). Przykładowy wynik w konsoli:
+Plik `Tests.cpp` weryfikuje wszystkie główne moduły projektu za pomocą makr `TEST_CASE`, `SECTION`, `REQUIRE`, `CHECK` oraz porównań zmiennoprzecinkowych `Catch::Approx`, a struktura `TempFileGuard` automatycznie usuwa pliki tymczasowe (`test_state.tmp`, `test_scores.tmp`):
 
-```text
-[PASS] Paletka: ruch i blokada przy krawedziach
-[PASS] Pilka: odbicie od sciany lewej i gornej
-[PASS] Pilka: odbicie od paletki i brak falszywej kolizji
-[PASS] Stone: utrata HP i zniszczenie klocka
-[PASS] Bonus: spadanie, poszerzenie paletki i wygasniecie
-[PASS] GameState: zapis i odczyt stanu gry z pliku
-[PASS] ScoreManager: sortowanie wynikow i trwaly zapis
-[PASS] Game: 42 klocki na starcie i sterowanie przez InputState
-[PASS] Game: zbicie ostatniego klocka, punkty (+30) i wygrana
-[PASS] Game: wykrycie przegranej i pelny reset
-
-Wynik testow: 10 / 10
-```
+| Tag | Zakres przypadku testowego |
+| :--- | :--- |
+| `[paletka]` | Ruch paletki w lewo oraz blokada `clampToBounds` przy lewej i prawej krawędzi |
+| `[pilka]` | Odbicie piłki od ściany lewej i górnej |
+| `[pilka]` | Odbicie od paletki oraz brak fałszywej kolizji poza jej zasięgiem |
+| `[stone]` | Utrata HP po trafieniu i oznaczenie zniszczenia przy `0 HP` |
+| `[bonus][game]` | Spadanie bonusu, poszerzenie paletki (`100 px` → `150 px`) i wygaśnięcie po `8 s` |
+| `[gamestate]` | Pełny cykl `capture` → `saveToFile` → `loadFromFile` → `apply` |
+| `[scores]` | Sortowanie malejące wyników i trwały zapis/odczyt w `ScoreManager` |
+| `[game]` | Inicjalizacja 42 klocków na starcie i sterowanie przez wstrzyknięty `InputState` |
+| `[game]` | Zbicie ostatniego klocka, naliczenie `+30 pkt` i wykrycie wygranej |
+| `[game]` | Wykrycie przegranej oraz pełny reset gry |
 
 ---
 
