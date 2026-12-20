@@ -192,8 +192,6 @@ void Game::applyState(const GameState& state) {
 void Game::update(sf::Time dt, const InputState& input) {
     if (isFinished()) return;
 
-    float dtSeconds = std::min(dt.asSeconds(), 0.1f);
-
     if (input.moveLeft) {
         m_paletka.moveLeft();
     }
@@ -247,7 +245,7 @@ void Game::update(sf::Time dt, const InputState& input) {
         }
     }
 
-    updateBonuses(dtSeconds);
+    updateBonuses(dt.asSeconds());
 
     if (m_pilka.getY() - m_pilka.getRadius() > HEIGHT) {
         m_gameOver = true;
