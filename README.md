@@ -1,4 +1,4 @@
-# Arkanoid (C++17 / SFML 3)
+# Arkanoid
 
 Klasyczna gra zręcznościowa **Arkanoid** napisana obiektowo w języku **C++** z wykorzystaniem biblioteki graficznej **SFML 3**. Projekt został zaprojektowany zgodnie z zasadą jednej odpowiedzialności, silną hermetyzacją, polimorficznym systemem bonusów oraz wbudowanym zestawem automatycznych testów jednostkowych.
 
